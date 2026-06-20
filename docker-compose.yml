@@ -3,8 +3,9 @@ services:
   app:
     build: .
     ports:
-      - "3000:3000"
+      - "3003:3003"
     environment:
+      - PORT=3003
       - GOOGLE_API_KEY=${GOOGLE_API_KEY:-}
       - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.5-flash}
       - OCR_LANGS=${OCR_LANGS:-eng+deu}

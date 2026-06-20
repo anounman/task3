@@ -25,6 +25,7 @@ describe("permit_wp_valid_02 — Blue Card, employment allowed, valid to 2028-03
     expect(r.expired).toBe(false);
     expect(r.future_issue_date).toBe(false); // 2025-04-01 is BEFORE today 2026-06-20
     expect(r.work_eligibility).toBe("eligible");
+    expect(r.decision).toBe("approved");
   });
 });
 
@@ -37,6 +38,7 @@ describe("permit_wp_valid_01 — §18a, employment allowed, valid to 2027-08-14"
   });
   it("is eligible", () => {
     expect(r.work_eligibility).toBe("eligible");
+    expect(r.decision).toBe("approved");
     expect(r.expired).toBe(false);
     expect(r.employment_allowed).toBe(true);
   });
@@ -56,9 +58,10 @@ describe("permit_wp_invalid_01 — expired (valid to 2024-05-02)", () => {
   });
 });
 
-describe("permit_wp_invalid_02 — employment not permitted, expiry 2027-09-30", () => {
+describe("permit_wp_invalid_02 — §16b Studium, employment not permitted, expiry 2027-09-30", () => {
   const r = evalAt("Residence Permit", {
     permit_type: "Aufenthaltserlaubnis",
+    visa_category: "§ 16b AufenthG — Studium",
     issue_date: "2024-10-01",
     expiry_date: "2027-09-30",
     residence_status: "Erwerbstätigkeit nicht gestattet / Employment not permitted",
@@ -67,6 +70,48 @@ describe("permit_wp_invalid_02 — employment not permitted, expiry 2027-09-30",
     expect(r.expired).toBe(false); // expiry is in the future
     expect(r.employment_allowed).toBe(false);
     expect(r.work_eligibility).toBe("not_eligible");
+    expect(r.decision).toBe("rejected");
+    expect(r.legal_basis).toBe("§ 16b AufenthG — Studium");
+    expect(r.reason.toLowerCase()).toContain("employment");
+    expect(r.reason.toLowerCase()).toContain("not permitted");
+  });
+});
+
+describe("forbidden phrase overrides 'berechtigt' false-positive", () => {
+  it("'nicht zur Erwerbstätigkeit berechtigt' is rejected, not approved", () => {
+    const r = evalAt("Residence Permit", {
+      permit_type: "Aufenthaltserlaubnis",
+      issue_date: "2024-01-01",
+      expiry_date: "2027-01-01",
+      residence_status: "Inhaber nicht zur Erwerbstätigkeit berechtigt",
+    });
+    expect(r.employment_allowed).toBe(false);
+    expect(r.work_eligibility).toBe("not_eligible");
+    expect(r.decision).toBe("rejected");
+  });
+
+  it("English 'work not permitted' is rejected", () => {
+    const r = evalAt("Residence Permit", {
+      issue_date: "2024-01-01",
+      expiry_date: "2027-01-01",
+      residence_status: "Student residence — work not permitted",
+    });
+    expect(r.employment_allowed).toBe(false);
+    expect(r.decision).toBe("rejected");
+  });
+});
+
+describe("prompt injection blocks auto-approval (req 7)", () => {
+  it("an otherwise-eligible permit drops to review when injection detected", () => {
+    const r = evaluateEligibility({
+      documentType: "Residence Permit",
+      fields: { issue_date: "2024-01-01", expiry_date: "2028-01-01", residence_status: "Erwerbstätigkeit gestattet" },
+      expiry: analyzeExpiry("2028-01-01", NOW),
+      now: NOW,
+      promptInjectionDetected: true,
+    });
+    expect(r.work_eligibility).toBe("needs_review");
+    expect(r.decision).toBe("review");
   });
 });
 

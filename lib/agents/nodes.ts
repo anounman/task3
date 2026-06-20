@@ -318,7 +318,7 @@ export async function analyticsNode(state: GraphStateType): Promise<GraphUpdate>
   const classConf = state.classification?.classification_confidence ?? 0;
   const ocrConf = state.ocr?.confidence ?? 0;
   const expiry = state.expiry ?? analyzeExpiry(fields.expiry_date);
-  const eligibility = evaluateEligibility({ documentType, fields, expiry });
+  const eligibility = evaluateEligibility({ documentType, fields, expiry, promptInjectionDetected: state.injectionDetected });
   const validationStatus = (state.validation?.validation_status ?? "Unknown") as ValidationStatus;
   const recommendation = state.recommendation;
   const riskScore = state.risk?.risk_score ?? 50;

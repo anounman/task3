@@ -146,6 +146,9 @@ export interface WorkEligibilityResult {
   expired: boolean;
   future_issue_date: boolean;
   work_eligibility: "eligible" | "not_eligible" | "needs_review";
+  decision: "approved" | "rejected" | "review";
+  reason: string;
+  legal_basis: string | null;
   reasons: string[];
 }
 
